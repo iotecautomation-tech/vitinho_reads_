@@ -1,0 +1,312 @@
+<!--
+Biblioteca do Vitor — Single-file HTML/CSS/JS
+Como usar:
+1. Salve este arquivo como `index.html`.
+2. Coloque as capas das livros na pasta `images/` e atualize os src das imagens.
+3. Abra no navegador ou faça deploy em Netlify/Vercel/GitHub Pages.
+
+O arquivo inclui:
+- Layout estilo estante de biblioteca com capas à esquerda e resenhas à direita.
+- Página inicial com grade/estante, busca, filtros por categoria.
+- Modal de visualização da resenha (simula página de resenha).
+- SEO básico (meta tags) e responsividade.
+- Estilos utilizando fontes Playfair Display (serif) e Inter (sans).
+- Área de rodapé com redes sociais.
+
+Observação: troque os links e textos de exemplo pelos seus conteúdos reais.
+-->
+
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Biblioteca do Vitor — Resenhas de livros</title>
+  <meta name="description" content="Biblioteca do Vitor — resenhas literárias, capas ao lado do texto, layout tipo estante de biblioteca.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#FBF6F0; /* paper */
+      --sand:#E9DCC8;
+      --ink:#111111;
+      --muted:#6B6B6B;
+      --accent:#BFA16F; /* golden highlight */
+      --card:#FFFFFF;
+      --radius:14px;
+      --shadow: 0 6px 18px rgba(17,17,17,0.08);
+      --glass: rgba(255,255,255,0.6);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background:linear-gradient(180deg,var(--bg),#F7F3EE);
+      color:var(--ink);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:32px;
+    }
+    header{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:28px}
+    .brand{display:flex;align-items:center;gap:16px}
+    .logo{width:58px;height:58px;border-radius:12px;background:linear-gradient(135deg,var(--sand),#fff);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);font-family:'Playfair Display',serif;font-size:20px}
+    h1{margin:0;font-family:'Playfair Display',serif;font-size:20px}
+    .tagline{font-size:13px;color:var(--muted)}
+    nav{display:flex;gap:12px;align-items:center}
+    .nav-link{font-size:14px;padding:8px 12px;border-radius:10px;text-decoration:none;color:var(--ink)}
+    .nav-link.cta{background:var(--accent);color:#fff}
+
+    /* Search & filters */
+    .controls{display:flex;gap:12px;align-items:center}
+    .search{display:flex;align-items:center;background:rgba(255,255,255,0.9);padding:8px 12px;border-radius:999px;box-shadow:var(--shadow);gap:8px}
+    .search input{border:0;outline:0;background:transparent;font-size:14px}
+    .filters{display:flex;gap:8px}
+    .chip{padding:8px 12px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-size:13px;cursor:pointer}
+
+    /* Shelf layout */
+    .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px;margin-top:24px}
+    .book-card{display:flex;gap:18px;align-items:flex-start;background:linear-gradient(180deg,var(--card),#fff);padding:16px;border-radius:12px;box-shadow:var(--shadow)}
+    .cover{width:110px;height:160px;border-radius:8px;flex:0 0 110px;background:#ddd;overflow:hidden;display:flex;align-items:center;justify-content:center}
+    .cover img{width:100%;height:100%;object-fit:cover;display:block}
+    .book-meta{flex:1}
+    .title{font-family:'Playfair Display',serif;font-size:18px;margin:0}
+    .meta{font-size:13px;color:var(--muted);margin-top:6px}
+    .excerpt{margin-top:10px;font-size:14px;color:#222;line-height:1.45}
+    .actions{margin-top:12px;display:flex;gap:10px;align-items:center}
+    .btn{padding:8px 12px;border-radius:10px;background:transparent;border:1px solid rgba(0,0,0,0.07);cursor:pointer}
+    .btn.primary{background:var(--accent);color:white;border:0}
+
+    /* Rating stars */
+    .stars{display:inline-block}
+    .star{font-size:14px;color:var(--accent);margin-right:2px}
+
+    /* Modal review */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(12,12,12,0.35),rgba(12,12,12,0.45));padding:24px}
+    .modal.active{display:flex}
+    .modal-card{width:min(1100px,98%);background:var(--card);border-radius:16px;padding:20px;display:grid;grid-template-columns:320px 1fr;gap:24px;box-shadow:0 20px 60px rgba(10,10,10,0.3)}
+    .modal-cover{width:100%;height:420px;border-radius:10px;overflow:hidden}
+    .modal-content{overflow:auto;padding-right:8px}
+    .close{position:absolute;right:26px;top:26px;background:#fff;border-radius:50%;width:42px;height:42px;border:0;box-shadow:var(--shadow);cursor:pointer}
+
+    /* Responsive */
+    @media (max-width:900px){
+      .modal-card{grid-template-columns:1fr}
+      .cover{width:88px;height:128px}
+      .book-card{flex-direction:row}
+    }
+    @media (max-width:600px){
+      header{flex-direction:column;align-items:flex-start}
+      .shelf{grid-template-columns:1fr}
+      body{padding:18px}
+      .search{width:100%}
+    }
+
+    /* Footer */
+    footer{margin-top:36px;padding-top:18px;border-top:1px solid rgba(0,0,0,0.04);display:flex;justify-content:space-between;align-items:center}
+    .socials{display:flex;gap:12px}
+    .socials a{font-size:14px;color:var(--muted);text-decoration:none}
+
+    /* Small decorative shelf line */
+    .shelf:before{content:'';display:block;height:18px;background:repeating-linear-gradient(90deg,#d9cfae 0 40px, transparent 40px 80px);border-radius:6px;margin-bottom:12px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">BV</div>
+      <div>
+        <h1>Biblioteca do Vitor</h1>
+        <div class="tagline">Resenhas literárias — capas em destaque, leitura que inspira</div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm8-1-4.35-4.35" stroke="#333" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        <input id="q" placeholder="Buscar por título, autor, categoria..." oninput="filterBooks()">
+      </div>
+      <div class="filters">
+        <div class="chip" onclick="setFilter('')">Todas</div>
+        <div class="chip" onclick="setFilter('Ficção')">Ficção</div>
+        <div class="chip" onclick="setFilter('Romance')">Romance</div>
+        <div class="chip" onclick="setFilter('Fantasia')">Fantasia</div>
+        <div class="chip" onclick="setFilter('Terror')">Terror</div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="shelf" id="shelf">
+      <!-- Book card template: update or duplicate for cada livro -->
+
+      <article class="book-card" data-title="A Origem da Alma" data-author="Os Irmãos" data-category="Ficção">
+        <div class="cover"><img src="https://images.unsplash.com/photo-1524985069026-dd778a71c7b4?q=80&w=400&auto=format&fit=crop&ixlib=rb-4.0.3&s=abcd" alt="Capa A Origem da Alma"></div>
+        <div class="book-meta">
+          <h2 class="title">A Origem da Alma</h2>
+          <div class="meta">Autor: Os Irmãos • Editora Exemplo • 2025 • 256 páginas</div>
+          <p class="excerpt">Uma narrativa poética que mistura memórias e fantasia. Nesta resenha, exploro temas de identidade, memória e redenção.</p>
+          <div class="actions">
+            <div class="stars">★★★★☆</div>
+            <button class="btn primary" onclick="openModal(this)">Ver resenha</button>
+            <button class="btn" onclick="copyLink(this)">Copiar link</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="book-card" data-title="Caminhos do Silêncio" data-author="Mariana Silva" data-category="Romance">
+        <div class="cover"><img src="https://images.unsplash.com/photo-1512820790803-83ca734da794?q=80&w=400&auto=format&fit=crop&ixlib=rb-4.0.3&s=efgh" alt="Capa Caminhos do Silêncio"></div>
+        <div class="book-meta">
+          <h2 class="title">Caminhos do Silêncio</h2>
+          <div class="meta">Autor: Mariana Silva • Editora Aurora • 2023 • 320 páginas</div>
+          <p class="excerpt">Romance sensível sobre perdas e reencontros. Aqui eu comento a linguagem e as escolhas narrativas da autora.</p>
+          <div class="actions">
+            <div class="stars">★★★☆☆</div>
+            <button class="btn primary" onclick="openModal(this)">Ver resenha</button>
+            <button class="btn" onclick="copyLink(this)">Copiar link</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Adicione mais cards conforme necessário -->
+
+    </section>
+  </main>
+
+  <!-- Modal (página de resenha simulada) -->
+  <div id="modal" class="modal" role="dialog" aria-hidden="true">
+    <div class="modal-card" role="document">
+      <button class="close" onclick="closeModal()" aria-label="Fechar">✕</button>
+      <div>
+        <div class="modal-cover"><img id="modalCover" src="" alt="Capa" style="width:100%;height:100%;object-fit:cover"></div>
+      </div>
+      <div class="modal-content">
+        <h2 id="modalTitle" style="font-family:'Playfair Display',serif;margin-top:0"></h2>
+        <div id="modalMeta" class="meta"></div>
+        <div style="margin-top:12px;display:flex;gap:12px;align-items:center">
+          <div id="modalStars" class="stars"></div>
+          <div style="font-size:14px;color:var(--muted)">Avaliação pessoal</div>
+        </div>
+
+        <article id="modalReview" style="margin-top:18px;font-size:15px;line-height:1.6;color:#222"></article>
+
+        <section style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap">
+          <a id="buyLink" class="btn primary" href="#" target="_blank">Comprar/Ver na loja</a>
+          <button class="btn" onclick="shareOnSocial()">Compartilhar</button>
+        </section>
+
+        <hr style="margin-top:18px;border:none;border-top:1px solid rgba(0,0,0,0.06)">
+        <section style="margin-top:12px">
+          <h3 style="margin:0 0 8px 0;font-size:16px">Livros semelhantes</h3>
+          <div id="similar" style="display:flex;gap:12px;flex-wrap:wrap"></div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div>
+      <strong>Biblioteca do Vitor</strong> — Amando livros desde sempre.
+    </div>
+    <div class="socials">
+      <a href="#">Instagram</a>
+      <a href="#">TikTok</a>
+      <a href="#">YouTube</a>
+    </div>
+  </footer>
+
+  <script>
+    // Basic JS for filtering, modal, and small behaviors
+    const shelf = document.getElementById('shelf');
+    const q = document.getElementById('q');
+    let currentFilter = '';
+
+    function setFilter(cat){
+      currentFilter = cat;
+      filterBooks();
+    }
+
+    function filterBooks(){
+      const term = q.value.toLowerCase().trim();
+      const cards = shelf.querySelectorAll('.book-card');
+      cards.forEach(card => {
+        const title = card.dataset.title.toLowerCase();
+        const author = card.dataset.author.toLowerCase();
+        const cat = (card.dataset.category||'').toLowerCase();
+        const matchesSearch = !term || title.includes(term) || author.includes(term) || cat.includes(term);
+        const matchesFilter = !currentFilter || cat === currentFilter.toLowerCase();
+        card.style.display = (matchesSearch && matchesFilter) ? 'flex' : 'none';
+      });
+    }
+
+    // Modal logic: we build the modal content from the clicked card
+    function openModal(btn){
+      const card = btn.closest('.book-card');
+      const title = card.dataset.title;
+      const author = card.dataset.author;
+      const category = card.dataset.category;
+      const cover = card.querySelector('img').src;
+      const meta = card.querySelector('.meta').innerText;
+      const stars = card.querySelector('.stars').innerText;
+      const excerpt = card.querySelector('.excerpt').innerText + '\n\n' + 'Aqui você pode colar a resenha completa do livro. Substitua este texto pelo conteúdo real da sua resenha, mantendo parágrafos e formatação.';
+
+      document.getElementById('modalCover').src = cover;
+      document.getElementById('modalTitle').innerText = title;
+      document.getElementById('modalMeta').innerText = meta + ' • Categoria: ' + category;
+      document.getElementById('modalStars').innerText = stars;
+      document.getElementById('modalReview').innerText = excerpt;
+      document.getElementById('buyLink').href = '#';
+
+      // similar: simple example that lists other covers
+      const similar = document.getElementById('similar');
+      similar.innerHTML = '';
+      const cards = shelf.querySelectorAll('.book-card');
+      cards.forEach(c => {
+        if(c !== card){
+          const img = c.querySelector('img').cloneNode();
+          img.style.width='84px';img.style.height='120px';img.style.objectFit='cover';img.style.borderRadius='8px';
+          similar.appendChild(img);
+        }
+      });
+
+      document.getElementById('modal').classList.add('active');
+      document.getElementById('modal').setAttribute('aria-hidden','false');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeModal(){
+      document.getElementById('modal').classList.remove('active');
+      document.getElementById('modal').setAttribute('aria-hidden','true');
+      document.body.style.overflow = '';
+    }
+
+    // Copy link placeholder: copies title as a fake link
+    function copyLink(btn){
+      const card = btn.closest('.book-card');
+      const slug = card.dataset.title.toLowerCase().replace(/\s+/g,'-');
+      const fakeUrl = location.origin + location.pathname + '#' + slug;
+      navigator.clipboard?.writeText(fakeUrl).then(()=>{
+        btn.innerText = 'Link copiado';
+        setTimeout(()=>btn.innerText='Copiar link',1400);
+      }).catch(()=>{
+        alert('Copiar link não disponível no seu navegador.');
+      })
+    }
+
+    function shareOnSocial(){
+      alert('Abrir diálogo de compartilhamento — implemente integração com redes sociais conforme necessário.');
+    }
+
+    // Initialize: you can dynamically load posts here from JSON or um CMS
+    // Example: attach click handler to open modal via keyboard navigation
+    document.addEventListener('keydown', function(e){
+      if(e.key==='Escape') closeModal();
+    });
+
+    // Accessibility: trap focus in modal (simple)
+    document.getElementById('modal').addEventListener('click', (e)=>{
+      if(e.target.id==='modal') closeModal();
+    });
+  </script>
+</body>
+</html>
